@@ -20,6 +20,7 @@ Press Enter on an empty line to quit.
     node --no-warnings test_offline.ts          # no key needed
     npm run check                               # type check
     node --env-file=.env preflight.ts           # real model, a few hundred tokens
+    node --env-file=.env test_care.ts           # real model, ten conversations, about 15 seconds
 
 Bookings are kept in `bookings.json` between runs and slots run out. Delete it to start clean.
 
