@@ -34,12 +34,13 @@ const baby = { ...adult, reason: "temp of 101", ageMonths: 2, hasFever: true };
 // Nothing is booked without a yes, for a baby with a fever, for an invented slot, or with a field missing.
 assert.match((await run([[["book_visit", adult]], "ok"], async () => false)).results[0], /chose no/);
 assert.match((await run([[["book_visit", baby]], "ok"])).results[0], /Refused/);
-assert.match((await run([[["book_visit", { ...adult, slot: "today 3:00 AM" }]], "ok"])).results[0], /No such slot/);
+assert.match((await run([[["book_visit", { ...adult, slot: "today 3:00 AM" }]], "ok"])).results[0], /not open/);
 assert.match((await run([[["book_visit", { service: "urgent_care" }]], "ok"])).results[0], /Tool error/);
 assert.ok(!existsSync(process.env.BOOKINGS));
 
 // A normal visit is booked, an unknown tool is survivable, and a stuck agent stops.
 assert.equal((await run([[["get_slots", { service: "urgent_care" }]], [["book_visit", adult]], "done"])).answer, "done");
+assert.match((await run([[["book_visit", adult]], "ok"])).results[0], /not open/); // the same slot again
 assert.equal(JSON.parse(readFileSync(process.env.BOOKINGS, "utf8")).length, 1);
 assert.equal((await run([[["no_such_tool", {}]], "recovered"])).answer, "recovered");
 const stuck = await run([[["list_services", {}]]]);

@@ -30,8 +30,15 @@ function listServices() {
   return SERVICES;
 }
 
+type Booking = { service: string; slot: string; reason: string; ageMonths: number };
+
+function loadBookings(): Booking[] {
+  return existsSync(BOOKINGS) ? JSON.parse(readFileSync(BOOKINGS, "utf8")) : [];
+}
+
 function getSlots({ service }: { service: string }) {
-  return SLOTS[service];
+  const taken = loadBookings().filter((b) => b.service === service).map((b) => b.slot);
+  return SLOTS[service].filter((slot) => !taken.includes(slot));
 }
 
 type Visit = { service: string; slot: string; reason: string; ageMonths: number; hasFever: boolean };
@@ -40,9 +47,9 @@ function bookVisit({ service, slot, reason, ageMonths, hasFever }: Visit) {
   if (ageMonths < 3 && hasFever) {
     return "Refused: no care under 3 months with a fever. Direct them to in-person care right away.";
   }
-  const open = SLOTS[service];
-  if (!open.includes(slot)) return `No such slot. Open slots: ${JSON.stringify(open)}`;
-  const bookings = existsSync(BOOKINGS) ? JSON.parse(readFileSync(BOOKINGS, "utf8")) : [];
+  const open = getSlots({ service });
+  if (!open.includes(slot)) return `That slot is not open. Open slots: ${JSON.stringify(open)}`;
+  const bookings = loadBookings();
   bookings.push({ service, slot, reason, ageMonths });
   writeFileSync(BOOKINGS, JSON.stringify(bookings, null, 2));
   return "Booked. The user has approved it, so nothing is left to do.";
