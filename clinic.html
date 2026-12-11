@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Demo Clinic</title>
+<style>
+  body { font: 20px/1.5 system-ui; max-width: 30rem; margin: 3rem auto; padding: 0 1rem; color: #1d2733; background: #f4f7fa; }
+  label { display: block; margin: 1rem 0; font-weight: 600; }
+  input, select, button { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: .6rem; margin-top: .3rem; }
+  button { background: #0b63b5; color: #fff; border: 0; border-radius: .4rem; }
+  #message { padding: 1rem; background: #fff; border-left: .4rem solid #0b63b5; }
+  #message:empty { display: none; }
+</style>
+<h1>Book a visit</h1>
+<p>Demo Clinic. Visits must be booked for today or later.</p>
+<form novalidate>
+  <label>Full name <input name="name" autocomplete="off"></label>
+  <label>Date <input name="date" type="date"></label>
+  <label>Time
+    <select name="time"><option>9:00 AM</option><option>11:00 AM</option><option>2:00 PM</option><option>4:00 PM</option></select>
+  </label>
+  <button>Book visit</button>
+</form>
+<p id="message" role="status"></p>
+<script>
+  const form = document.querySelector("form"), message = document.querySelector("#message");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = form.name.value.trim(), date = form.date.value, time = form.time;
+    if (!name) return (message.textContent = "Please enter your full name.");
+    if (!date) return (message.textContent = "Please choose a date.");
+    // Planted bug 1: nothing checks that the date is today or later.
+    // Planted bug 2: an afternoon visit is confirmed for the wrong time.
+    const shown = time.value === "2:00 PM" ? "4:00 PM" : time.value;
+    message.textContent = `Booked: ${name}, ${date} at ${shown}.`;
+  });
+</script>
+</html>

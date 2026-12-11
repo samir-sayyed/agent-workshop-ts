@@ -25,11 +25,12 @@ Press Enter on an empty line to quit.
 
 Bookings are kept in `bookings.json` between runs and slots run out. Delete it to start clean.
 
-## Another agent
+## The other two agents
 
     node --env-file=.env --no-warnings data.ts  # data detective; makes visits.db the first time
+    node --env-file=.env qa.ts                  # QA explorer; opens your Chrome
 
-It runs on the same `agent.ts`. Add your own question in quotes after the file name. `--no-warnings` hides Node's
+Both run on the same `agent.ts`. Add your own question in quotes after the file name. `--no-warnings` hides Node's
 notice that its built-in SQLite is still experimental.
 
 ## Steps
