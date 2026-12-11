@@ -15,6 +15,12 @@ Needs Node 24 or newer. Node runs the `.ts` files directly, so there is no build
 
 Press Enter on an empty line to quit.
 
+## Check it works
+
+    node --no-warnings test_offline.ts          # no key needed
+    npm run check                               # type check
+    node --env-file=.env preflight.ts           # real model, a few hundred tokens
+
 Bookings are kept in `bookings.json` between runs and slots run out. Delete it to start clean.
 
 ## Steps
