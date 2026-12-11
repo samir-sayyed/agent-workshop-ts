@@ -19,7 +19,6 @@ console.log("Care Navigator. Demo only: slots and bookings are invented. Press E
 while (true) {
   const text = (await terminal.question("\nyou> ")).trim();
   if (!text) break;
-  messages = messages.slice(0, 1); // keep only the system prompt: the model gets no history
   messages.push({ role: "user", content: text });
   const response = await client.chat.completions.create({ model: MODEL, messages });
   const usage = response.usage!;
