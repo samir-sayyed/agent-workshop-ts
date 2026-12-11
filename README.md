@@ -47,3 +47,18 @@ notice that its built-in SQLite is still experimental.
 | `step-6-memory` | Memory and cost: one chat sent four ways, compaction and caching |
 | `step-7-data` | A data detective: new prompt, one SQL tool, same loop |
 | `step-8-qa` | A QA explorer: new prompt, four browser tools, same loop |
+
+## For the presenter
+
+`presenter/` has the opening slides (`workshop-slides.pptx`, with speaker notes) and a step-by-step guide
+(`workshop-guide.html`). The guide gives away the answers, so keep it off the shared screen. Both files are on `main` only,
+so they are not there while a step branch is checked out.
+
+`presenter/snippets.md` builds the agent live: paste each step into an empty `~/agent-live`, in order. Its blocks are cut
+from the branches by `presenter/make_snippets.ts`, and `presenter/check_snippets.ts` proves that pasting them rebuilds
+every branch. After changing a branch, run both again:
+
+    node presenter/make_snippets.ts . presenter/snippets.md
+    node presenter/check_snippets.ts presenter/snippets.md . /tmp/snippet-check          # add --live to run every step on the model
+
+The guide is plain HTML: edit `workshop-guide.html` directly.
