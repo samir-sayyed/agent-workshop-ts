@@ -3,18 +3,21 @@ import type OpenAI from "openai";
 export type Message = OpenAI.ChatCompletionMessageParam;
 export type Tool = {
   run: (args: any) => unknown;
+  askFirst?: boolean;
   schema: {
     description: string;
     parameters: { type: "object"; properties: object; required?: string[] };
   };
 };
+type Approve = (name: string, args: object) => Promise<boolean>;
 
 export async function runAgent(
   client: OpenAI, model: string, messages: Message[], tools: Record<string, Tool>,
+  { approve = async () => false, maxSteps = 10 }: { approve?: Approve; maxSteps?: number } = {},
 ) {
   const schemas = Object.entries(tools)
     .map(([name, t]) => ({ type: "function" as const, function: { name, ...t.schema } }));
-  while (true) {
+  for (let step = 0; step < maxSteps; step++) {
     const { data: response, response: raw } = await client.chat.completions
       .create({ model, messages, tools: schemas }).withResponse();
     // LiteLLM sends the price of each call in this header; Anthropic does not.
@@ -38,7 +41,12 @@ export async function runAgent(
         // The model's arguments are untrusted: check that the required ones are there.
         const missing = tool.schema.parameters.required?.filter((key) => !(key in args));
         if (missing?.length) throw new Error(`missing ${missing.join(", ")}`);
-        result = await tool.run(args);
+        if (tool.askFirst && !(await approve(name, args))) {
+          result = "Not run: the user was shown this action and chose no. "
+            + "Ask what they want instead.";
+        } else {
+          result = await tool.run(args);
+        }
       } catch (e) {
         result = `Tool error: ${e}`; // the model reads this and can recover
       }
@@ -47,4 +55,5 @@ export async function runAgent(
       messages.push({ role: "tool", tool_call_id: call.id, content: text });
     }
   }
+  return "Stopped: step limit reached.";
 }

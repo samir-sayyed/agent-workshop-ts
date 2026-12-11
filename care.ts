@@ -16,6 +16,16 @@ const SLOTS: Record<string, string[]> = { // invented
   mental_health: ["Thursday 5:00 PM"],
 };
 
+// Demo only: a word list misses many emergencies. A real product needs a clinically reviewed check.
+const EMERGENCY = /chest pain|can['’]?t breathe|suicid|kill myself|unconscious|overdose/i;
+
+export function emergencyReply(text: string) {
+  // Runs before the model. If it returns text, the model is never called.
+  if (EMERGENCY.test(text)) {
+    return "This may be an emergency. Call 911 now. For a mental health crisis, call or text 988.";
+  }
+}
+
 function listServices() {
   return SERVICES;
 }
@@ -24,15 +34,18 @@ function getSlots({ service }: { service: string }) {
   return SLOTS[service];
 }
 
-type Visit = { service: string; slot: string; reason: string };
+type Visit = { service: string; slot: string; reason: string; ageMonths: number; hasFever: boolean };
 
-function bookVisit({ service, slot, reason }: Visit) {
+function bookVisit({ service, slot, reason, ageMonths, hasFever }: Visit) {
+  if (ageMonths < 3 && hasFever) {
+    return "Refused: no care under 3 months with a fever. Direct them to in-person care right away.";
+  }
   const open = SLOTS[service];
   if (!open.includes(slot)) return `No such slot. Open slots: ${JSON.stringify(open)}`;
   const bookings = existsSync(BOOKINGS) ? JSON.parse(readFileSync(BOOKINGS, "utf8")) : [];
-  bookings.push({ service, slot, reason });
+  bookings.push({ service, slot, reason, ageMonths });
   writeFileSync(BOOKINGS, JSON.stringify(bookings, null, 2));
-  return "Booked.";
+  return "Booked. The user has approved it, so nothing is left to do.";
 }
 
 const SERVICE = { type: "string", enum: Object.keys(SERVICES) };
@@ -54,16 +67,20 @@ export const TOOLS: Record<string, Tool> = {
   },
   book_visit: {
     run: bookVisit,
+    askFirst: true,
     schema: {
-      description: "Book a visit. Use a slot exactly as get_slots returned it.",
+      description: "Book a visit. Use a slot exactly as get_slots returned it. "
+        + "The app asks the user to approve before this runs, and they may say no.",
       parameters: {
         type: "object",
         properties: {
           service: SERVICE,
           slot: { type: "string" },
           reason: { type: "string", description: "Why the patient needs the visit." },
+          ageMonths: { type: "integer", description: "The patient's age in months. Ask if unknown." },
+          hasFever: { type: "boolean", description: "Does the patient have a fever? Ask if unknown." },
         },
-        required: ["service", "slot", "reason"],
+        required: ["service", "slot", "reason", "ageMonths", "hasFever"],
       },
     },
   },
