@@ -10,6 +10,8 @@ import { runAgent, type Message } from "./agent.ts";
 process.env.BOOKINGS = join(mkdtempSync(join(tmpdir(), "care-")), "bookings.json"); // before care.ts loads
 const care = await import("./care.ts");
 const context = await import("./context.ts");
+const data = await import("./data.ts");
+const { seed } = await import("./seed.ts");
 
 type Step = string | [string, object][]; // final text, or the tools the fake model asks for
 
@@ -61,4 +63,12 @@ assert.ok(Math.abs(cost(second, false) - 250) < 1e-6); // 2,500 tokens at $0.10
 assert.ok(Math.abs(cost(second, true) - 197.5) < 1e-6); // 1,000 read cheaply
 assert.ok(cost(changed, true) > cost(changed, false));
 
+// The data agent can read, and can do nothing else.
+seed();
+assert.ok((data.runSql({ query: "SELECT count(*) AS n FROM visits WHERE day = '2026-12-01'" })[0] as { n: number }).n > 200);
+for (const attack of ["DELETE FROM visits", "ATTACH 'new.db' AS n", "VACUUM INTO 'new.db'", "PRAGMA writable_schema = 1",
+                      "WITH x AS (SELECT 1) DELETE FROM visits"]) {
+  assert.throws(() => data.runSql({ query: attack }), Error, `not blocked: ${attack}`);
+}
+assert.ok(!existsSync("new.db"));
 console.log("ALL PASS");
