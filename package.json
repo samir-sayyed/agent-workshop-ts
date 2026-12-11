@@ -1,0 +1,18 @@
+{
+  "name": "agent-workshop",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "scripts": {
+    "check": "tsc"
+  },
+  "dependencies": {
+    "openai": "^7.72.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}
