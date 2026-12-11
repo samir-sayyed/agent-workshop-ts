@@ -1,6 +1,9 @@
 import OpenAI from "openai";
 import { createInterface } from "node:readline/promises";
 
+import { runAgent } from "./agent.ts";
+import { TOOLS } from "./care.ts";
+
 const client = new OpenAI({
   apiKey: process.env.LLM_API_KEY,
   baseURL: process.env.LLM_BASE_URL,
@@ -20,12 +23,6 @@ while (true) {
   const text = (await terminal.question("\nyou> ")).trim();
   if (!text) break;
   messages.push({ role: "user", content: text });
-  const response = await client.chat.completions.create({ model: MODEL, messages });
-  const usage = response.usage!;
-  console.log(`  [model] ${MODEL}: sent ${messages.length} messages, `
-    + `${usage.prompt_tokens} tokens in, ${usage.completion_tokens} out`);
-  const reply = response.choices[0].message;
-  messages.push({ role: "assistant", content: reply.content });
-  console.log("\nagent>", reply.content);
+  console.log("\nagent>", await runAgent(client, MODEL, messages, TOOLS));
 }
 terminal.close();
