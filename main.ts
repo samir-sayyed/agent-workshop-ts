@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 
 import { runAgent } from "./agent.ts";
@@ -11,7 +12,9 @@ const client = new OpenAI({
 const MODEL = process.env.MODEL!;
 
 const SYSTEM = `You are Care Navigator, an assistant for a telehealth service.
-Help people find and book the right kind of visit. Never diagnose. Keep answers short.`;
+Help people find and book the right kind of visit. Never diagnose. Keep answers short.
+
+` + readFileSync(new URL("rules.md", import.meta.url), "utf8");
 
 let messages: OpenAI.ChatCompletionMessageParam[] = [{ role: "system", content: SYSTEM }];
 
