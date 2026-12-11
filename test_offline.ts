@@ -9,6 +9,7 @@ import { runAgent, type Message } from "./agent.ts";
 
 process.env.BOOKINGS = join(mkdtempSync(join(tmpdir(), "care-")), "bookings.json"); // before care.ts loads
 const care = await import("./care.ts");
+const context = await import("./context.ts");
 
 type Step = string | [string, object][]; // final text, or the tools the fake model asks for
 
@@ -49,5 +50,15 @@ assert.deepEqual([stuck.answer, stuck.calls], ["Stopped: step limit reached.", 1
 // The emergency check fires on emergencies and leaves ordinary messages alone.
 assert.ok(care.emergencyReply("I have crushing chest pain") && care.emergencyReply("I can’t breathe"));
 assert.ok(!care.emergencyReply("I have an itchy rash on my chest"));
+
+// The memory step's cost estimate. A request that starts with the whole previous request is mostly read from the cache.
+const usage = (tokens: number) => ({ prompt_tokens: tokens });
+const first: Message[] = [{ role: "user", content: "a" }];
+const second: Message[] = [...first, { role: "assistant", content: "b" }, { role: "user", content: "c" }];
+const changed: Message[] = [{ role: "user", content: "z" }, ...second.slice(1)]; // the start changed, so nothing can be reused
+const cost = (later: Message[], cached: boolean) => context.dollars([[first, usage(1000)], [later, usage(1500)]], cached) * 1e6;
+assert.ok(Math.abs(cost(second, false) - 250) < 1e-6); // 2,500 tokens at $0.10
+assert.ok(Math.abs(cost(second, true) - 197.5) < 1e-6); // 1,000 read cheaply
+assert.ok(cost(changed, true) > cost(changed, false));
 
 console.log("ALL PASS");

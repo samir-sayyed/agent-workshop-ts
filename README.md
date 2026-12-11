@@ -21,6 +21,7 @@ Press Enter on an empty line to quit.
     npm run check                               # type check
     node --env-file=.env preflight.ts           # real model, a few hundred tokens
     node --env-file=.env test_care.ts           # real model, ten conversations, about 15 seconds
+    node --env-file=.env context.ts             # memory and cost: one chat sent four ways, about 30 seconds
 
 Bookings are kept in `bookings.json` between runs and slots run out. Delete it to start clean.
 
